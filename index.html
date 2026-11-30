@@ -3,7 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#172554" />
+    <meta name="theme-color" content="#f7f4fc" />
+    <style>
+      html:not(.app-ready) body {
+        visibility: hidden;
+      }
+    </style>
     <link rel="preconnect" href="https://flagcdn.com" />
     <title>国旗クイズ | Flag Quiz</title>
     <style>
@@ -70,7 +75,6 @@
         color: var(--muted);
       }
       :root[data-theme="dark"] .secondary,
-      :root[data-theme="dark"] select,
       :root[data-theme="dark"] .map-all,
       :root[data-theme="dark"] .map-region,
       :root[data-theme="dark"] .language-switcher {
@@ -79,7 +83,7 @@
         background: rgba(43, 55, 78, 0.78);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       }
-      :root[data-theme="dark"] .secondary:hover {
+      :root[data-theme="dark"] .secondary:hover:not(:disabled) {
         background: rgba(57, 72, 101, 0.9);
       }
       :root[data-theme="dark"] .language-switcher button {
@@ -147,16 +151,130 @@
       :root[data-theme="dark"] .result.perfect .bigscore {
         color: #f0bd55;
       }
-      .switcher-divider {
-        width: 1px;
-        height: 23px;
-        margin: 0 3px;
-        background: rgba(91, 175, 225, 0.35);
+      .header-controls {
+        position: relative;
+        z-index: 110;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
       }
-      .language-switcher .theme-toggle {
-        min-width: 0;
-        padding: 8px 9px;
+      .language-accordion {
+        position: relative;
+        z-index: 111;
+        padding: 0;
+        min-width: 70px;
+      }
+      .language-accordion[open] {
+        z-index: 112;
+      }
+      .language-accordion > summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 9px 10px;
+        border-radius: 11px;
+        color: var(--purple);
+        font-size: 0.82rem;
+        font-weight: 800;
         white-space: nowrap;
+        user-select: none;
+      }
+      .language-accordion > summary::-webkit-details-marker {
+        display: none;
+      }
+      .language-accordion > summary::after {
+        content: "▾";
+        margin-left: 6px;
+        opacity: 0.65;
+      }
+      .language-accordion[open] > summary::after {
+        content: "▴";
+      }
+      .language-options {
+        position: absolute;
+        z-index: 113;
+        top: calc(100% + 7px);
+        right: 0;
+        display: flex;
+        gap: 4px;
+        padding: 5px;
+        border: 1px solid rgba(91, 175, 225, 0.3);
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 10px 28px rgba(36, 48, 86, 0.16);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+      .theme-toggle {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid rgba(91, 175, 225, 0.3);
+        border-radius: 13px;
+        color: var(--purple);
+        background: rgba(255, 255, 255, 0.62);
+        box-shadow: inset 0 1px 0 #fff;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        font-size: 1.15rem;
+        font-weight: 800;
+        transition:
+          transform 0.18s ease,
+          background 0.18s ease;
+      }
+      .theme-toggle:active {
+        transform: scale(0.92);
+      }
+      .theme-toast {
+        position: absolute;
+        z-index: 40;
+        top: calc(100% + 9px);
+        right: 0;
+        padding: 7px 12px;
+        border: 1px solid rgba(91, 175, 225, 0.28);
+        border-radius: 999px;
+        color: var(--blue);
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 7px 20px rgba(36, 48, 86, 0.14);
+        font-size: 0.78rem;
+        font-weight: 800;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-7px) scale(0.94);
+      }
+      .theme-toast.show {
+        animation: themeToastPop 1.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      @keyframes themeToastPop {
+        0% {
+          opacity: 0;
+          transform: translateY(-7px) scale(0.94);
+        }
+        16%,
+        78% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-4px) scale(0.98);
+        }
+      }
+      :root[data-theme="dark"] .language-accordion > summary,
+      :root[data-theme="dark"] .theme-toggle {
+        color: #d9e5f7;
+        background: rgba(43, 55, 78, 0.78);
+        border-color: rgba(143, 169, 211, 0.25);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      :root[data-theme="dark"] .language-options,
+      :root[data-theme="dark"] .theme-toast {
+        background: rgba(35, 45, 65, 0.97);
+        border-color: rgba(143, 169, 211, 0.25);
+        color: #d9e5f7;
       }
       * {
         box-sizing: border-box;
@@ -175,6 +293,9 @@
           "Hiragino Kaku Gothic ProN",
           "Noto Sans JP",
           "Noto Sans KR",
+          "PingFang SC",
+          "Noto Sans SC",
+          "Microsoft YaHei",
           sans-serif;
         background:
           radial-gradient(
@@ -258,12 +379,12 @@
         color: var(--muted);
         line-height: 1.75;
       }
-      button,
-      select {
-        font: inherit;
-      }
       button {
+        font: inherit;
         cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
       }
       .primary,
       .choice {
@@ -285,7 +406,8 @@
         transition:
           transform 0.18s ease,
           box-shadow 0.18s ease,
-          filter 0.18s ease;
+          filter 0.18s ease,
+          opacity 0.18s ease;
       }
       .primary {
         width: 100%;
@@ -294,6 +416,9 @@
         border-radius: 17px;
         font-weight: 750;
         letter-spacing: 0.02em;
+      }
+      .primary:disabled {
+        opacity: 0.65;
       }
       .primary:hover:not(:disabled),
       .choice:hover:not(:disabled) {
@@ -323,7 +448,7 @@
           transform 0.18s ease,
           background 0.18s ease;
       }
-      .secondary:hover {
+      .secondary:hover:not(:disabled) {
         transform: translateY(-1px);
         background: rgba(255, 255, 255, 0.82);
       }
@@ -431,27 +556,35 @@
         outline: 2px solid var(--sky);
         outline-offset: 2px;
       }
-      select {
-        width: 100%;
-        padding: 13px 15px;
-        border: 1px solid rgba(91, 175, 225, 0.4);
-        border-radius: 16px;
-        outline: none;
-        color: var(--ink);
-        background: rgba(255, 255, 255, 0.72);
-        box-shadow:
-          inset 0 1px 0 #fff,
-          0 5px 15px rgba(0, 84, 167, 0.05);
-      }
-      select:focus {
-        border-color: var(--sky);
-        box-shadow: 0 0 0 3px rgba(91, 175, 225, 0.2);
-      }
       .flag {
         font-size: clamp(90px, 23vw, 138px);
         line-height: 1.35;
         text-align: center;
         padding: 22px 0;
+        min-height: 130px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .flag-fallback {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 14px 24px;
+        border: 1px dashed var(--line);
+        border-radius: 14px;
+        background: rgba(91, 175, 225, 0.08);
+      }
+      .flag-fallback-emoji {
+        font-size: 3.2rem;
+        line-height: 1.1;
+      }
+      .flag-fallback-text {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--muted);
       }
       .meta {
         display: flex;
@@ -520,7 +653,6 @@
         overflow-wrap: anywhere;
       }
       .choice:disabled {
-        cursor: default;
         opacity: 1;
       }
       .choice.correct {
@@ -734,10 +866,6 @@
         left: 38%;
         top: 41%;
       }
-      .region-map .map-all,
-      .region-map .map-region {
-        cursor: pointer;
-      }
       .region-map .map-region:active {
         transform: translate(-50%, -50%) scale(0.98);
       }
@@ -793,11 +921,120 @@
       .result {
         text-align: center;
       }
+      .result .primary + .primary {
+        margin-top: 12px;
+      }
       .bigscore {
         margin: 10px;
         color: var(--purple);
         font-size: 3.4rem;
         font-weight: 850;
+      }
+      .answer-review {
+        margin-top: 22px;
+        text-align: left;
+      }
+      .answer-review h3 {
+        margin: 0 0 11px;
+        color: var(--blue);
+        font-size: 1.05rem;
+      }
+      .answer-review-list {
+        display: grid;
+        gap: 8px;
+      }
+      .answer-review-item {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 12px;
+        border: 1px solid rgba(108, 84, 157, 0.16);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.58);
+      }
+      .answer-review-flag {
+        font-size: 1.65rem;
+        text-align: center;
+      }
+      .answer-review-copy {
+        min-width: 0;
+        line-height: 1.5;
+      }
+      .answer-review-number {
+        color: var(--muted);
+        font-size: 0.74rem;
+        font-weight: 750;
+      }
+      .answer-review-country {
+        color: var(--ink);
+        font-size: 0.92rem;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+      }
+      .answer-review-detail {
+        color: var(--muted);
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+      }
+      .answer-review-status {
+        padding: 5px 8px;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 850;
+        white-space: nowrap;
+      }
+      .answer-review-status.ok {
+        color: #15803d;
+        background: rgba(34, 197, 94, 0.12);
+      }
+      .answer-review-status.ng {
+        color: #b91c1c;
+        background: rgba(239, 68, 68, 0.11);
+      }
+      :root[data-theme="dark"] .answer-review-item {
+        border-color: rgba(164, 183, 220, 0.17);
+        background: rgba(35, 45, 65, 0.68);
+      }
+      :root[data-theme="dark"] .answer-review-country {
+        color: var(--ink);
+      }
+      :root[data-theme="dark"] .answer-review h3 {
+        color: #83c9f2;
+      }
+      .answer-review-flag img {
+        display: block;
+        width: 38px;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        border-radius: 4px;
+        box-shadow: 0 3px 9px rgba(36, 48, 86, 0.12);
+      }
+      .answer-review-flag .flag-unavailable {
+        font-size: 1.5rem;
+      }
+      :root[data-theme="dark"] .answer-review-status.ok {
+        color: #6ee7b7;
+        background: rgba(34, 197, 94, 0.14);
+      }
+      :root[data-theme="dark"] .answer-review-status.ng {
+        color: #fda4af;
+        background: rgba(239, 68, 68, 0.14);
+      }
+      @media (max-width: 440px) {
+        .answer-review-item {
+          grid-template-columns: 34px minmax(0, 1fr) auto;
+          gap: 7px;
+          padding: 10px 8px;
+        }
+        .answer-review-flag {
+          font-size: 1.4rem;
+        }
+        .answer-review-status {
+          padding: 4px 6px;
+          font-size: 0.68rem;
+        }
       }
       @media (max-width: 440px) {
         body {
@@ -892,7 +1129,6 @@
         border-radius: 50%;
         font-size: 1.15rem;
         line-height: 1;
-        cursor: pointer;
         color: var(--ink);
         background: rgba(255, 255, 255, 0.78);
         box-shadow: 0 6px 18px rgba(36, 48, 86, 0.18);
@@ -1141,44 +1377,56 @@
         <div>
           <h1 id="siteTitle">国旗クイズ</h1>
         </div>
-        <div
-          class="language-switcher"
-          id="languageSwitcher"
-          role="group"
-          aria-label="Language"
-        >
-          <button
-            type="button"
-            data-language="en"
-            class="active"
-            aria-pressed="true"
+        <div class="header-controls">
+          <details
+            class="language-switcher language-accordion"
+            id="languageSwitcher"
           >
-            EN
-          </button>
-          <button type="button" data-language="ja" aria-pressed="false">
-            JP
-          </button>
-          <button type="button" data-language="ko" aria-pressed="false">
-            KR
-          </button>
-          <span class="switcher-divider" aria-hidden="true"></span>
+            <summary id="languageSummary">JP</summary>
+            <div class="language-options" role="group" aria-label="Language">
+              <button type="button" data-language="en" aria-pressed="false">
+                EN
+              </button>
+              <button
+                type="button"
+                data-language="ja"
+                class="active"
+                aria-pressed="true"
+              >
+                JP
+              </button>
+              <button type="button" data-language="ko" aria-pressed="false">
+                KR
+              </button>
+              <button type="button" data-language="cn" aria-pressed="false">
+                CN
+              </button>
+            </div>
+          </details>
           <button
             type="button"
             id="themeToggle"
             class="theme-toggle"
-            aria-label="Theme: Auto"
+            aria-label="テーマ: 自動"
+            title="テーマを変更"
           >
-            ◐ Auto
+            ◐
           </button>
+          <div
+            id="themeToast"
+            class="theme-toast"
+            role="status"
+            aria-live="polite"
+          ></div>
         </div>
         <div class="scorebox hidden" id="scorebox">
-          <small id="scoreLabel">Score</small><strong id="score">0</strong>
+          <small id="scoreLabel">スコア</small><strong id="score">0</strong>
         </div>
       </header>
       <section id="intro" class="panel">
         <h2 id="welcome">国旗を見て、国名を当てよう。</h2>
         <p class="muted" id="description">
-          全10問。1問ごとの制限時間は5秒。早く正解するほど高得点（1問最大100点）。
+          全10問。1問ごとの制限時間は5秒。早く正解するほど高得点（1問最大100点）。連続正解でコンボ倍率アップ。
         </p>
         <label class="control-label" id="quizRegionLabel">出題地域</label>
         <div
@@ -1214,7 +1462,7 @@
               data-region="americas"
               aria-pressed="false"
             >
-              アメリカ州
+              アメリカ
             </button>
             <button
               type="button"
@@ -1259,7 +1507,7 @@
             aria-pressed="false"
           >
             <span class="tab-title">初級</span
-            ><small class="tab-detail">初級：3択問題・簡単な国旗のみ</small>
+            ><small class="tab-detail">3択問題・簡単な国旗のみ</small>
           </button>
           <button
             type="button"
@@ -1268,7 +1516,7 @@
             aria-pressed="true"
           >
             <span class="tab-title">中級</span
-            ><small class="tab-detail">中級：4択問題・標準的な国旗</small>
+            ><small class="tab-detail">4択問題・標準的な国旗</small>
           </button>
           <button
             type="button"
@@ -1277,7 +1525,7 @@
             aria-pressed="false"
           >
             <span class="tab-title">上級</span
-            ><small class="tab-detail">上級：4択問題・難しい国旗のみ</small>
+            ><small class="tab-detail">4択問題・難しい国旗のみ</small>
           </button>
         </div>
         <button class="primary" id="start">クイズを開始</button>
@@ -1319,7 +1567,7 @@
               data-region="americas"
               aria-pressed="false"
             >
-              アメリカ州
+              アメリカ
             </button>
             <button
               type="button"
@@ -1427,6 +1675,10 @@
         <p class="muted" id="summary"></p>
         <p class="muted" id="maxCombo"></p>
         <p class="muted" id="bestScore"></p>
+        <section class="answer-review" aria-labelledby="reviewTitle">
+          <h3 id="reviewTitle">10問の振り返り</h3>
+          <div id="answerReviewList" class="answer-review-list"></div>
+        </section>
         <button class="primary" id="retry">もう一度挑戦する</button>
         <button id="homeButton" class="primary">ホームに戻る</button>
       </section>
@@ -1443,303 +1695,658 @@
     <canvas id="confettiCanvas" aria-hidden="true"></canvas>
     <script>
       (() => {
+        // 国データ配列: [絵文字, 日本語名, 韓国語名, 英語名, 地域, 難易度]
         const countries = [
-          ["🇦🇱", "アルバニア", "알바니아", "Albania"],
-          ["🇦🇩", "アンドラ", "안도라", "Andorra"],
-          ["🇦🇹", "オーストリア", "오스트리아", "Austria"],
-          ["🇧🇾", "ベラルーシ", "벨라루스", "Belarus"],
-          ["🇧🇪", "ベルギー", "벨기에", "Belgium"],
+          // Europe · Beginner (15)
+          ["🇦🇹", "オーストリア", "오스트리아", "Austria", "europe", "beginner"],
+          ["🇧🇪", "ベルギー", "벨기에", "Belgium", "europe", "beginner"],
+          ["🇩🇰", "デンマーク", "덴마크", "Denmark", "europe", "beginner"],
+          ["🇫🇮", "フィンランド", "핀란드", "Finland", "europe", "beginner"],
+          ["🇫🇷", "フランス", "프랑스", "France", "europe", "beginner"],
+          ["🇩🇪", "ドイツ", "독일", "Germany", "europe", "beginner"],
+          ["🇬🇷", "ギリシャ", "그리스", "Greece", "europe", "beginner"],
+          ["🇮🇹", "イタリア", "이탈리아", "Italy", "europe", "beginner"],
+          ["🇳🇱", "オランダ", "네덜란드", "Netherlands", "europe", "beginner"],
+          ["🇳🇴", "ノルウェー", "노르웨이", "Norway", "europe", "beginner"],
+          ["🇵🇹", "ポルトガル", "포르투갈", "Portugal", "europe", "beginner"],
+          ["🇪🇸", "スペイン", "스페인", "Spain", "europe", "beginner"],
+          ["🇸🇪", "スウェーデン", "스웨덴", "Sweden", "europe", "beginner"],
+          ["🇨🇭", "スイス", "스위스", "Switzerland", "europe", "beginner"],
+          ["🇬🇧", "イギリス", "영국", "United Kingdom", "europe", "beginner"],
+          // Europe · Intermediate (15)
+          ["🇧🇾", "ベラルーシ", "벨라루스", "Belarus", "europe", "intermediate"],
+          [
+            "🇧🇬",
+            "ブルガリア",
+            "불가리아",
+            "Bulgaria",
+            "europe",
+            "intermediate",
+          ],
+          [
+            "🇭🇷",
+            "クロアチア",
+            "크로아티아",
+            "Croatia",
+            "europe",
+            "intermediate",
+          ],
+          ["🇨🇿", "チェコ", "체코", "Czechia", "europe", "intermediate"],
+          [
+            "🇪🇪",
+            "エストニア",
+            "에스토니아",
+            "Estonia",
+            "europe",
+            "intermediate",
+          ],
+          ["🇭🇺", "ハンガリー", "헝가리", "Hungary", "europe", "intermediate"],
+          [
+            "🇮🇸",
+            "アイスランド",
+            "아이슬란드",
+            "Iceland",
+            "europe",
+            "intermediate",
+          ],
+          [
+            "🇮🇪",
+            "アイルランド",
+            "아일랜드",
+            "Ireland",
+            "europe",
+            "intermediate",
+          ],
+          ["🇱🇻", "ラトビア", "라트비아", "Latvia", "europe", "intermediate"],
+          [
+            "🇱🇹",
+            "リトアニア",
+            "리투아니아",
+            "Lithuania",
+            "europe",
+            "intermediate",
+          ],
+          [
+            "🇱🇺",
+            "ルクセンブルク",
+            "룩셈부르크",
+            "Luxembourg",
+            "europe",
+            "intermediate",
+          ],
+          ["🇵🇱", "ポーランド", "폴란드", "Poland", "europe", "intermediate"],
+          ["🇷🇴", "ルーマニア", "루마니아", "Romania", "europe", "intermediate"],
+          ["🇷🇺", "ロシア", "러시아", "Russia", "europe", "intermediate"],
+          [
+            "🇺🇦",
+            "ウクライナ",
+            "우크라이나",
+            "Ukraine",
+            "europe",
+            "intermediate",
+          ],
+          // Europe · Advanced (14)
+          ["🇦🇱", "アルバニア", "알바니아", "Albania", "europe", "advanced"],
+          ["🇦🇩", "アンドラ", "안도라", "Andorra", "europe", "advanced"],
           [
             "🇧🇦",
             "ボスニア・ヘルツェゴビナ",
             "보스니아 헤르체고비나",
             "Bosnia and Herzegovina",
+            "europe",
+            "advanced",
           ],
-          ["🇧🇬", "ブルガリア", "불가리아", "Bulgaria"],
-          ["🇭🇷", "クロアチア", "크로아티아", "Croatia"],
-          ["🇨🇿", "チェコ", "체코", "Czechia"],
-          ["🇩🇰", "デンマーク", "덴마크", "Denmark"],
-          ["🇪🇪", "エストニア", "에스토니아", "Estonia"],
-          ["🇫🇮", "フィンランド", "핀란드", "Finland"],
-          ["🇫🇷", "フランス", "프랑스", "France"],
-          ["🇩🇪", "ドイツ", "독일", "Germany"],
-          ["🇬🇷", "ギリシャ", "그리스", "Greece"],
-          ["🇭🇺", "ハンガリー", "헝가리", "Hungary"],
-          ["🇮🇸", "アイスランド", "아이슬란드", "Iceland"],
-          ["🇮🇪", "アイルランド", "아일랜드", "Ireland"],
-          ["🇮🇹", "イタリア", "이탈리아", "Italy"],
-          ["🇱🇻", "ラトビア", "라트비아", "Latvia"],
-          ["🇱🇮", "リヒテンシュタイン", "리히텐슈타인", "Liechtenstein"],
-          ["🇱🇹", "リトアニア", "리투아니아", "Lithuania"],
-          ["🇱🇺", "ルクセンブルク", "룩셈부르크", "Luxembourg"],
-          ["🇲🇹", "マルタ", "몰타", "Malta"],
-          ["🇲🇩", "モルドバ", "몰도바", "Moldova"],
-          ["🇲🇨", "モナコ", "모나코", "Monaco"],
-          ["🇲🇪", "モンテネグロ", "몬테네그로", "Montenegro"],
-          ["🇳🇱", "オランダ", "네덜란드", "Netherlands"],
-          ["🇲🇰", "北マケドニア", "북마케도니아", "North Macedonia"],
-          ["🇳🇴", "ノルウェー", "노르웨이", "Norway"],
-          ["🇵🇱", "ポーランド", "폴란드", "Poland"],
-          ["🇵🇹", "ポルトガル", "포르투갈", "Portugal"],
-          ["🇷🇴", "ルーマニア", "루마니아", "Romania"],
-          ["🇷🇺", "ロシア", "러시아", "Russia"],
-          ["🇸🇲", "サンマリノ", "산마리노", "San Marino"],
-          ["🇷🇸", "セルビア", "세르비아", "Serbia"],
-          ["🇸🇰", "スロバキア", "슬로바키아", "Slovakia"],
-          ["🇸🇮", "スロベニア", "슬로베니아", "Slovenia"],
-          ["🇪🇸", "スペイン", "스페인", "Spain"],
-          ["🇸🇪", "スウェーデン", "스웨덴", "Sweden"],
-          ["🇨🇭", "スイス", "스위스", "Switzerland"],
-          ["🇺🇦", "ウクライナ", "우크라이나", "Ukraine"],
-          ["🇬🇧", "イギリス", "영국", "United Kingdom"],
-          ["🇻🇦", "バチカン市国", "바티칸 시국", "Vatican City"],
-        ]
-          .map((country) => [...country, "europe"])
-          .concat([
-            // Asia · Beginner
-            ["🇯🇵", "日本", "일본", "Japan", "asia"],
-            ["🇰🇷", "韓国", "대한민국", "South Korea", "asia"],
-            ["🇨🇳", "中国", "중국", "China", "asia"],
-            ["🇮🇳", "インド", "인도", "India", "asia"],
-            ["🇹🇭", "タイ", "태국", "Thailand", "asia"],
-            ["🇻🇳", "ベトナム", "베트남", "Vietnam", "asia"],
-            ["🇸🇬", "シンガポール", "싱가포르", "Singapore", "asia"],
-            ["🇮🇩", "インドネシア", "인도네시아", "Indonesia", "asia"],
-            ["🇵🇭", "フィリピン", "필리핀", "Philippines", "asia"],
-            ["🇲🇾", "マレーシア", "말레이시아", "Malaysia", "asia"],
-            // Asia · Intermediate
-            ["🇵🇰", "パキスタン", "파키스탄", "Pakistan", "asia"],
-            ["🇧🇩", "バングラデシュ", "방글라데시", "Bangladesh", "asia"],
-            ["🇳🇵", "ネパール", "네팔", "Nepal", "asia"],
-            ["🇱🇰", "スリランカ", "스리랑카", "Sri Lanka", "asia"],
-            ["🇲🇳", "モンゴル", "몽골", "Mongolia", "asia"],
-            ["🇰🇿", "カザフスタン", "카자흐스탄", "Kazakhstan", "asia"],
-            ["🇺🇿", "ウズベキスタン", "우즈베키스탄", "Uzbekistan", "asia"],
-            ["🇰🇭", "カンボジア", "캄보디아", "Cambodia", "asia"],
-            ["🇱🇦", "ラオス", "라오스", "Laos", "asia"],
-            ["🇲🇲", "ミャンマー", "미얀마", "Myanmar", "asia"],
-            // Asia · Beginner
-            ["🇰🇵", "北朝鮮", "북한", "North Korea", "asia"],
-            ["🇮🇷", "イラン", "이란", "Iran", "asia"],
-            ["🇸🇦", "サウジアラビア", "사우디아라비아", "Saudi Arabia", "asia"],
-            [
-              "🇦🇪",
-              "アラブ首長国連邦",
-              "아랍에미리트",
-              "United Arab Emirates",
-              "asia",
-            ],
-            ["🇶🇦", "カタール", "카타르", "Qatar", "asia"],
-            ["🇮🇱", "イスラエル", "이스라엘", "Israel", "asia"],
-            // Asia · Intermediate
-            ["🇲🇻", "モルディブ", "몰디브", "Maldives", "asia"],
-            ["🇮🇶", "イラク", "이라크", "Iraq", "asia"],
-            ["🇾🇪", "イエメン", "예멘", "Yemen", "asia"],
-            ["🇸🇾", "シリア", "시리아", "Syria", "asia"],
-            ["🇵🇸", "パレスチナ", "팔레스타인", "Palestine", "asia"],
-            ["🇧🇭", "バーレーン", "바레인", "Bahrain", "asia"],
-            // Asia · Advanced
-            ["🇦🇲", "アルメニア", "아르메니아", "Armenia", "asia"],
-            ["🇦🇿", "アゼルバイジャン", "아제르바이잔", "Azerbaijan", "asia"],
-            ["🇬🇪", "ジョージア", "조지아", "Georgia", "asia"],
-            ["🇰🇼", "クウェート", "쿠웨이트", "Kuwait", "asia"],
-            ["🇹🇷", "トルコ", "튀르키예", "Türkiye", "asia"],
-            ["🇨🇾", "キプロス", "키프로스", "Cyprus", "asia"],
-            ["🇦🇫", "アフガニスタン", "아프가니스탄", "Afghanistan", "asia"],
-            ["🇧🇹", "ブータン", "부탄", "Bhutan", "asia"],
-            ["🇧🇳", "ブルネイ", "브루나이", "Brunei", "asia"],
-            ["🇹🇱", "東ティモール", "동티모르", "Timor-Leste", "asia"],
-            ["🇰🇬", "キルギス", "키르기스스탄", "Kyrgyzstan", "asia"],
-            ["🇹🇯", "タジキスタン", "타지키스탄", "Tajikistan", "asia"],
-            [
-              "🇹🇲",
-              "トルクメニスタン",
-              "투르크메니스탄",
-              "Turkmenistan",
-              "asia",
-            ],
-            ["🇱🇧", "レバノン", "레바논", "Lebanon", "asia"],
-            ["🇯🇴", "ヨルダン", "요르단", "Jordan", "asia"],
-            ["🇴🇲", "オマーン", "오만", "Oman", "asia"],
-            // Africa · 54 UN Member States
-            ["🇩🇿", "アルジェリア", "알제리", "Algeria", "africa"],
-            ["🇦🇴", "アンゴラ", "앙골라", "Angola", "africa"],
-            ["🇧🇯", "ベナン", "베냉", "Benin", "africa"],
-            ["🇧🇼", "ボツワナ", "보츠와나", "Botswana", "africa"],
-            ["🇧🇫", "ブルキナファソ", "부르키나파소", "Burkina Faso", "africa"],
-            ["🇧🇮", "ブルンジ", "부룬디", "Burundi", "africa"],
-            ["🇨🇻", "カーボベルデ", "카보베르데", "Cabo Verde", "africa"],
-            ["🇨🇲", "カメルーン", "카메룬", "Cameroon", "africa"],
-            [
-              "🇨🇫",
-              "中央アフリカ共和国",
-              "중앙아프리카공화국",
-              "Central African Republic",
-              "africa",
-            ],
-            ["🇹🇩", "チャド", "차드", "Chad", "africa"],
-            ["🇰🇲", "コモロ", "코모로", "Comoros", "africa"],
-            [
-              "🇨🇬",
-              "コンゴ共和国",
-              "콩고공화국",
-              "Republic of the Congo",
-              "africa",
-            ],
-            [
-              "🇨🇮",
-              "コートジボワール",
-              "코트디부아르",
-              "Côte d'Ivoire",
-              "africa",
-            ],
-            [
-              "🇨🇩",
-              "コンゴ民主共和国",
-              "콩고민주공화국",
-              "Democratic Republic of the Congo",
-              "africa",
-            ],
-            ["🇩🇯", "ジブチ", "지부티", "Djibouti", "africa"],
-            ["🇪🇬", "エジプト", "이집트", "Egypt", "africa"],
-            ["🇬🇶", "赤道ギニア", "적도기니", "Equatorial Guinea", "africa"],
-            ["🇪🇷", "エリトリア", "에리트레아", "Eritrea", "africa"],
-            ["🇸🇿", "エスワティニ", "에스와티니", "Eswatini", "africa"],
-            ["🇪🇹", "エチオピア", "에티오피아", "Ethiopia", "africa"],
-            ["🇬🇦", "ガボン", "가봉", "Gabon", "africa"],
-            ["🇬🇲", "ガンビア", "감비아", "Gambia", "africa"],
-            ["🇬🇭", "ガーナ", "가나", "Ghana", "africa"],
-            ["🇬🇳", "ギニア", "기니", "Guinea", "africa"],
-            ["🇬🇼", "ギニアビサウ", "기니비사우", "Guinea-Bissau", "africa"],
-            ["🇰🇪", "ケニア", "케냐", "Kenya", "africa"],
-            ["🇱🇸", "レソト", "레소토", "Lesotho", "africa"],
-            ["🇱🇷", "リベリア", "라이베리아", "Liberia", "africa"],
-            ["🇱🇾", "リビア", "리비아", "Libya", "africa"],
-            ["🇲🇬", "マダガスカル", "마다가스카르", "Madagascar", "africa"],
-            ["🇲🇼", "マラウイ", "말라위", "Malawi", "africa"],
-            ["🇲🇱", "マリ", "말리", "Mali", "africa"],
-            ["🇲🇷", "モーリタニア", "모리타니", "Mauritania", "africa"],
-            ["🇲🇺", "モーリシャス", "모리셔스", "Mauritius", "africa"],
-            ["🇲🇦", "モロッコ", "모로코", "Morocco", "africa"],
-            ["🇲🇿", "モザンビーク", "모잠비크", "Mozambique", "africa"],
-            ["🇳🇦", "ナミビア", "나미비아", "Namibia", "africa"],
-            ["🇳🇪", "ニジェール", "니제르", "Niger", "africa"],
-            ["🇳🇬", "ナイジェリア", "나이지리아", "Nigeria", "africa"],
-            ["🇷🇼", "ルワンダ", "르완다", "Rwanda", "africa"],
-            [
-              "🇸🇹",
-              "サントメ・プリンシペ",
-              "상투메프린시페",
-              "Sao Tome and Principe",
-              "africa",
-            ],
-            ["🇸🇳", "セネガル", "세네갈", "Senegal", "africa"],
-            ["🇸🇨", "セーシェル", "세이셸", "Seychelles", "africa"],
-            ["🇸🇱", "シエラレオネ", "시에라리온", "Sierra Leone", "africa"],
-            ["🇸🇴", "ソマリア", "소말리아", "Somalia", "africa"],
-            ["🇿🇦", "南アフリカ", "남아프리카공화국", "South Africa", "africa"],
-            ["🇸🇸", "南スーダン", "남수단", "South Sudan", "africa"],
-            ["🇸🇩", "スーダン", "수단", "Sudan", "africa"],
-            ["🇹🇿", "タンザニア", "탄자니아", "Tanzania", "africa"],
-            ["🇹🇬", "トーゴ", "토고", "Togo", "africa"],
-            ["🇹🇳", "チュニジア", "튀니지", "Tunisia", "africa"],
-            ["🇺🇬", "ウガンダ", "우간다", "Uganda", "africa"],
-            ["🇿🇲", "ザンビア", "잠비아", "Zambia", "africa"],
-            ["🇿🇼", "ジンバブエ", "짐바브웨", "Zimbabwe", "africa"],
-            // Americas · 35 UN Member States (North America, Central America, Caribbean, South America)
-            [
-              "🇦🇬",
-              "アンティグア・バーブーダ",
-              "앤티가 바부다",
-              "Antigua and Barbuda",
-              "americas",
-            ],
-            ["🇦🇷", "アルゼンチン", "아르헨티나", "Argentina", "americas"],
-            ["🇧🇸", "バハマ", "바하마", "Bahamas", "americas"],
-            ["🇧🇧", "バルバドス", "바베이도스", "Barbados", "americas"],
-            ["🇧🇿", "ベリーズ", "벨리즈", "Belize", "americas"],
-            ["🇧🇴", "ボリビア", "볼리비아", "Bolivia", "americas"],
-            ["🇧🇷", "ブラジル", "브라질", "Brazil", "americas"],
-            ["🇨🇦", "カナダ", "캐나다", "Canada", "americas"],
-            ["🇨🇱", "チリ", "칠레", "Chile", "americas"],
-            ["🇨🇴", "コロンビア", "콜롬비아", "Colombia", "americas"],
-            ["🇨🇷", "コスタリカ", "코스타리카", "Costa Rica", "americas"],
-            ["🇨🇺", "キューバ", "쿠바", "Cuba", "americas"],
-            ["🇩🇲", "ドミニカ国", "도미니카 연방", "Dominica", "americas"],
-            [
-              "🇩🇴",
-              "ドミニカ共和国",
-              "도미니카 공화국",
-              "Dominican Republic",
-              "americas",
-            ],
-            ["🇪🇨", "エクアドル", "에콰도르", "Ecuador", "americas"],
-            ["🇸🇻", "エルサルバドル", "엘살바도르", "El Salvador", "americas"],
-            ["🇬🇩", "グレナダ", "그레나다", "Grenada", "americas"],
-            ["🇬🇹", "グアテマラ", "과테말라", "Guatemala", "americas"],
-            ["🇬🇾", "ガイアナ", "가이아나", "Guyana", "americas"],
-            ["🇭🇹", "ハイチ", "아이티", "Haiti", "americas"],
-            ["🇭🇳", "ホンジュラス", "온두라스", "Honduras", "americas"],
-            ["🇯🇲", "ジャマイカ", "자메이카", "Jamaica", "americas"],
-            ["🇲🇽", "メキシコ", "멕시코", "Mexico", "americas"],
-            ["🇳🇮", "ニカラグア", "니카라과", "Nicaragua", "americas"],
-            ["🇵🇦", "パナマ", "파나마", "Panama", "americas"],
-            ["🇵🇾", "パラグアイ", "파라과이", "Paraguay", "americas"],
-            ["🇵🇪", "ペルー", "페루", "Peru", "americas"],
-            [
-              "🇰🇳",
-              "セントクリストファー・ネービス",
-              "세인트키츠 네비스",
-              "Saint Kitts and Nevis",
-              "americas",
-            ],
-            ["🇱🇨", "セントルシア", "세인트루시아", "Saint Lucia", "americas"],
-            [
-              "🇻🇨",
-              "セントビンセント・グレナディーン",
-              "세인트빈센트 그레나딘",
-              "Saint Vincent and the Grenadines",
-              "americas",
-            ],
-            ["🇸🇷", "スリナム", "수리남", "Suriname", "americas"],
-            [
-              "🇹🇹",
-              "トリニダード・トバゴ",
-              "트리니다드 토바고",
-              "Trinidad and Tobago",
-              "americas",
-            ],
-            ["🇺🇸", "アメリカ合衆国", "미국", "United States", "americas"],
-            ["🇺🇾", "ウルグアイ", "우루과이", "Uruguay", "americas"],
-            ["🇻🇪", "ベネズエラ", "베네수엘라", "Venezuela", "americas"],
-            // Oceania · 14 UN Member States
-            ["🇦🇺", "オーストラリア", "오스트레일리아", "Australia", "asia"],
-            ["🇫🇯", "フィジー", "피지", "Fiji", "asia"],
-            ["🇰🇮", "キリバス", "키리바시", "Kiribati", "asia"],
-            ["🇲🇭", "マーシャル諸島", "마셜 제도", "Marshall Islands", "asia"],
-            [
-              "🇫🇲",
-              "ミクロネシア連邦",
-              "미크로네시아 연방",
-              "Micronesia (Federated States of)",
-              "asia",
-            ],
-            ["🇳🇷", "ナウル", "나우루", "Nauru", "asia"],
-            ["🇳🇿", "ニュージーランド", "뉴질랜드", "New Zealand", "asia"],
-            ["🇵🇼", "パラオ", "팔라우", "Palau", "asia"],
-            [
-              "🇵🇬",
-              "パプアニューギニア",
-              "파푸아뉴기니",
-              "Papua New Guinea",
-              "asia",
-            ],
-            ["🇼🇸", "サモア", "사모아", "Samoa", "asia"],
-            ["🇸🇧", "ソロモン諸島", "솔로몬 제도", "Solomon Islands", "asia"],
-            ["🇹🇴", "トンガ", "통가", "Tonga", "asia"],
-            ["🇹🇻", "ツバル", "투발루", "Tuvalu", "asia"],
-            ["🇻🇺", "バヌアツ", "바누아투", "Vanuatu", "asia"],
-          ]);
+          [
+            "🇱🇮",
+            "リヒテンシュタイン",
+            "리히텐슈타인",
+            "Liechtenstein",
+            "europe",
+            "advanced",
+          ],
+          ["🇲🇹", "マルタ", "몰타", "Malta", "europe", "advanced"],
+          ["🇲🇩", "モルドバ", "몰도바", "Moldova", "europe", "advanced"],
+          ["🇲🇨", "モナコ", "모나코", "Monaco", "europe", "advanced"],
+          [
+            "🇲🇪",
+            "モンテネグロ",
+            "몬테네그로",
+            "Montenegro",
+            "europe",
+            "advanced",
+          ],
+          [
+            "🇲🇰",
+            "北マケドニア",
+            "북마케도니아",
+            "North Macedonia",
+            "europe",
+            "advanced",
+          ],
+          ["🇸🇲", "サンマリノ", "산마리노", "San Marino", "europe", "advanced"],
+          ["🇷🇸", "セルビア", "세르비아", "Serbia", "europe", "advanced"],
+          ["🇸🇰", "スロバキア", "슬로바키아", "Slovakia", "europe", "advanced"],
+          ["🇸🇮", "スロベニア", "슬로베니아", "Slovenia", "europe", "advanced"],
+          [
+            "🇻🇦",
+            "バチカン市国",
+            "바티칸 시국",
+            "Vatican City",
+            "europe",
+            "advanced",
+          ],
+
+          // Asia · Beginner (16)
+          ["🇯🇵", "日本", "일본", "Japan", "asia", "beginner"],
+          ["🇰🇷", "韓国", "대한민국", "South Korea", "asia", "beginner"],
+          ["🇨🇳", "中国", "중국", "China", "asia", "beginner"],
+          ["🇮🇳", "インド", "인도", "India", "asia", "beginner"],
+          ["🇹🇭", "タイ", "태국", "Thailand", "asia", "beginner"],
+          ["🇻🇳", "ベトナム", "베트남", "Vietnam", "asia", "beginner"],
+          ["🇸🇬", "シンガポール", "싱가포르", "Singapore", "asia", "beginner"],
+          ["🇮🇩", "インドネシア", "인도네시아", "Indonesia", "asia", "beginner"],
+          ["🇵🇭", "フィリピン", "필리핀", "Philippines", "asia", "beginner"],
+          ["🇲🇾", "マレーシア", "말레이시아", "Malaysia", "asia", "beginner"],
+          ["🇰🇵", "北朝鮮", "북한", "North Korea", "asia", "beginner"],
+          ["🇮🇷", "イラン", "이란", "Iran", "asia", "beginner"],
+          [
+            "🇸🇦",
+            "サウジアラビア",
+            "사우디아라비아",
+            "Saudi Arabia",
+            "asia",
+            "beginner",
+          ],
+          [
+            "🇦🇪",
+            "アラブ首長国連邦",
+            "아랍에미리트",
+            "United Arab Emirates",
+            "asia",
+            "beginner",
+          ],
+          ["🇶🇦", "カタール", "카타르", "Qatar", "asia", "beginner"],
+          ["🇮🇱", "イスラエル", "이스라엘", "Israel", "asia", "beginner"],
+          // Asia · Intermediate (16)
+          ["🇵🇰", "パキスタン", "파키스탄", "Pakistan", "asia", "intermediate"],
+          [
+            "🇧🇩",
+            "バングラデシュ",
+            "방글라데시",
+            "Bangladesh",
+            "asia",
+            "intermediate",
+          ],
+          ["🇳🇵", "ネパール", "네팔", "Nepal", "asia", "intermediate"],
+          ["🇱🇰", "スリランカ", "스리랑카", "Sri Lanka", "asia", "intermediate"],
+          ["🇲🇳", "モンゴル", "몽골", "Mongolia", "asia", "intermediate"],
+          [
+            "🇰🇿",
+            "カザフスタン",
+            "카자흐스탄",
+            "Kazakhstan",
+            "asia",
+            "intermediate",
+          ],
+          [
+            "🇺🇿",
+            "ウズベキスタン",
+            "우즈베키スタン",
+            "Uzbekistan",
+            "asia",
+            "intermediate",
+          ],
+          ["🇰🇭", "カンボジア", "캄보디아", "Cambodia", "asia", "intermediate"],
+          ["🇱🇦", "ラオス", "라오스", "Laos", "asia", "intermediate"],
+          ["🇲🇲", "ミャンマー", "미얀마", "Myanmar", "asia", "intermediate"],
+          ["🇲🇻", "モルディブ", "몰디브", "Maldives", "asia", "intermediate"],
+          ["🇮🇶", "イラク", "이라크", "Iraq", "asia", "intermediate"],
+          ["🇾🇪", "イエメン", "예멘", "Yemen", "asia", "intermediate"],
+          ["🇸🇾", "シリア", "시리아", "Syria", "asia", "intermediate"],
+          [
+            "🇵🇸",
+            "パレスチナ",
+            "팔레스타인",
+            "Palestine",
+            "asia",
+            "intermediate",
+          ],
+          ["🇧🇭", "バーレーン", "바레인", "Bahrain", "asia", "intermediate"],
+          // Asia · Advanced (16)
+          ["🇦🇲", "アルメニア", "아르메니아", "Armenia", "asia", "advanced"],
+          [
+            "🇦🇿",
+            "アゼルバイジャン",
+            "아제르바이잔",
+            "Azerbaijan",
+            "asia",
+            "advanced",
+          ],
+          ["🇬🇪", "ジョージア", "조지아", "Georgia", "asia", "advanced"],
+          ["🇰🇼", "クウェート", "쿠웨이트", "Kuwait", "asia", "advanced"],
+          ["🇹🇷", "トルコ", "튀르키예", "Türkiye", "asia", "advanced"],
+          ["🇨🇾", "キプロス", "키프로스", "Cyprus", "asia", "advanced"],
+          [
+            "🇦🇫",
+            "アフガニスタン",
+            "아프가니스탄",
+            "Afghanistan",
+            "asia",
+            "advanced",
+          ],
+          ["🇧🇹", "ブータン", "부탄", "Bhutan", "asia", "advanced"],
+          ["🇧🇳", "ブルネイ", "브루나이", "Brunei", "asia", "advanced"],
+          ["🇹🇱", "東ティモール", "동티모르", "Timor-Leste", "asia", "advanced"],
+          ["🇰🇬", "キルギス", "키르기스스탄", "Kyrgyzstan", "asia", "advanced"],
+          [
+            "🇹🇯",
+            "タジキスタン",
+            "타지키스탄",
+            "Tajikistan",
+            "asia",
+            "advanced",
+          ],
+          [
+            "🇹🇲",
+            "トルクメニスタン",
+            "투르크메니스탄",
+            "Turkmenistan",
+            "asia",
+            "advanced",
+          ],
+          ["🇱🇧", "レバノン", "레바논", "Lebanon", "asia", "advanced"],
+          ["🇯🇴", "ヨルダン", "요르단", "Jordan", "asia", "advanced"],
+          ["🇴🇲", "オマーン", "오만", "Oman", "asia", "advanced"],
+
+          // Africa · Beginner (18)
+          ["🇩🇿", "アルジェリア", "알제리", "Algeria", "africa", "beginner"],
+          ["🇦🇴", "アンゴラ", "앙골라", "Angola", "africa", "beginner"],
+          ["🇧🇼", "ボツワナ", "보츠와나", "Botswana", "africa", "beginner"],
+          [
+            "🇨🇻",
+            "カーボベルデ",
+            "카보베르데",
+            "Cabo Verde",
+            "africa",
+            "beginner",
+          ],
+          ["🇨🇲", "カメルーン", "카메룬", "Cameroon", "africa", "beginner"],
+          ["🇪🇬", "エジプト", "이집트", "Egypt", "africa", "beginner"],
+          ["🇪🇹", "エチオピア", "에티오피아", "Ethiopia", "africa", "beginner"],
+          ["🇬🇭", "ガーナ", "가나", "Ghana", "africa", "beginner"],
+          ["🇰🇪", "ケニア", "케냐", "Kenya", "africa", "beginner"],
+          [
+            "🇲🇬",
+            "マダガスカル",
+            "마다가스카르",
+            "Madagascar",
+            "africa",
+            "beginner",
+          ],
+          ["🇲🇺", "モーリシャス", "모리셔스", "Mauritius", "africa", "beginner"],
+          ["🇲🇦", "モロッコ", "모로코", "Morocco", "africa", "beginner"],
+          [
+            "🇲🇿",
+            "モザンビーク",
+            "모잠비크",
+            "Mozambique",
+            "africa",
+            "beginner",
+          ],
+          ["🇳🇬", "ナイジェリア", "나이지리아", "Nigeria", "africa", "beginner"],
+          ["🇸🇳", "セネガル", "세네갈", "Senegal", "africa", "beginner"],
+          [
+            "🇿🇦",
+            "南アフリカ",
+            "남아프리카공화국",
+            "South Africa",
+            "africa",
+            "beginner",
+          ],
+          ["🇹🇿", "タンザニア", "탄자니아", "Tanzania", "africa", "beginner"],
+          ["🇹🇳", "チュニジア", "튀니지", "Tunisia", "africa", "beginner"],
+          // Africa · Intermediate (18)
+          ["🇧🇯", "ベナン", "베냉", "Benin", "africa", "intermediate"],
+          [
+            "🇧🇫",
+            "ブルキナファソ",
+            "부르키나파소",
+            "Burkina Faso",
+            "africa",
+            "intermediate",
+          ],
+          ["🇧🇮", "ブルンジ", "부룬디", "Burundi", "africa", "intermediate"],
+          [
+            "🇨🇫",
+            "中央アフリカ共和国",
+            "중앙아프리카공화국",
+            "Central African Republic",
+            "africa",
+            "intermediate",
+          ],
+          ["🇹🇩", "チャド", "차드", "Chad", "africa", "intermediate"],
+          ["🇰🇲", "コモロ", "코모로", "Comoros", "africa", "intermediate"],
+          [
+            "🇨🇮",
+            "コートジボワール",
+            "코트디부아르",
+            "Côte d'Ivoire",
+            "africa",
+            "intermediate",
+          ],
+          ["🇩🇯", "ジブチ", "지부티", "Djibouti", "africa", "intermediate"],
+          [
+            "🇬🇶",
+            "赤道ギニア",
+            "적도기니",
+            "Equatorial Guinea",
+            "africa",
+            "intermediate",
+          ],
+          [
+            "🇪🇷",
+            "エリトリア",
+            "에리트레아",
+            "Eritrea",
+            "africa",
+            "intermediate",
+          ],
+          ["🇬🇦", "ガボン", "가봉", "Gabon", "africa", "intermediate"],
+          ["🇬🇲", "ガンビア", "감비아", "Gambia", "africa", "intermediate"],
+          ["🇬🇳", "ギニア", "기니", "Guinea", "africa", "intermediate"],
+          ["🇱🇸", "レソト", "레소토", "Lesotho", "africa", "intermediate"],
+          ["🇱🇷", "リベリア", "라이베리아", "Liberia", "africa", "intermediate"],
+          ["🇲🇼", "マラウイ", "말라위", "Malawi", "africa", "intermediate"],
+          ["🇳🇦", "ナミビア", "나미비아", "Namibia", "africa", "intermediate"],
+          ["🇷🇼", "ルワンダ", "르완다", "Rwanda", "africa", "intermediate"],
+          // Africa · Advanced (18)
+          [
+            "🇨🇬",
+            "コンゴ共和国",
+            "콩고공화국",
+            "Republic of the Congo",
+            "africa",
+            "advanced",
+          ],
+          [
+            "🇨🇩",
+            "コンゴ民主共和国",
+            "콩고민주공화국",
+            "Democratic Republic of the Congo",
+            "africa",
+            "advanced",
+          ],
+          [
+            "🇸🇿",
+            "エスワティニ",
+            "에스와티니",
+            "Eswatini",
+            "africa",
+            "advanced",
+          ],
+          [
+            "🇬🇼",
+            "ギニアビサウ",
+            "기니비사우",
+            "Guinea-Bissau",
+            "africa",
+            "advanced",
+          ],
+          ["🇱🇾", "リビア", "리비아", "Libya", "africa", "advanced"],
+          ["🇲🇱", "マリ", "말리", "Mali", "africa", "advanced"],
+          [
+            "🇲🇷",
+            "モーリタニア",
+            "모리타니",
+            "Mauritania",
+            "africa",
+            "advanced",
+          ],
+          ["🇳🇪", "ニジェール", "니제르", "Niger", "africa", "advanced"],
+          [
+            "🇸🇹",
+            "サントメ・プリンシペ",
+            "상투메프린시페",
+            "Sao Tome and Principe",
+            "africa",
+            "advanced",
+          ],
+          ["🇸🇨", "セーシェル", "세이셸", "Seychelles", "africa", "advanced"],
+          [
+            "🇸🇱",
+            "シエラレオネ",
+            "시에라리온",
+            "Sierra Leone",
+            "africa",
+            "advanced",
+          ],
+          ["🇸🇴", "ソマリア", "소말리아", "Somalia", "africa", "advanced"],
+          ["🇸🇸", "南スーダン", "남수단", "South Sudan", "africa", "advanced"],
+          ["🇸🇩", "スーダン", "수단", "Sudan", "africa", "advanced"],
+          ["🇹🇬", "トーゴ", "토고", "Togo", "africa", "advanced"],
+          ["🇺🇬", "ウガンダ", "우간다", "Uganda", "africa", "advanced"],
+          ["🇿🇲", "ザンビア", "잠비아", "Zambia", "africa", "advanced"],
+          ["🇿🇼", "ジンバブエ", "짐바브웨", "Zimbabwe", "africa", "advanced"],
+
+          // Americas · Beginner (12)
+          [
+            "🇦🇷",
+            "アルゼンチン",
+            "아르헨티나",
+            "Argentina",
+            "americas",
+            "beginner",
+          ],
+          ["🇧🇸", "バハマ", "바하마", "Bahamas", "americas", "beginner"],
+          ["🇧🇷", "ブラジル", "브라질", "Brazil", "americas", "beginner"],
+          ["🇨🇦", "カナダ", "캐나다", "Canada", "americas", "beginner"],
+          ["🇨🇱", "チリ", "칠레", "Chile", "americas", "beginner"],
+          ["🇨🇴", "コロンビア", "콜롬비아", "Colombia", "americas", "beginner"],
+          ["🇨🇺", "キューバ", "쿠바", "Cuba", "americas", "beginner"],
+          ["🇲🇽", "メキシコ", "멕시코", "Mexico", "americas", "beginner"],
+          ["🇵🇪", "ペルー", "페루", "Peru", "americas", "beginner"],
+          [
+            "🇺🇸",
+            "アメリカ合衆国",
+            "미국",
+            "United States",
+            "americas",
+            "beginner",
+          ],
+          ["🇺🇾", "ウルグアイ", "우루과이", "Uruguay", "americas", "beginner"],
+          [
+            "🇻🇪",
+            "ベネズエラ",
+            "베네수엘라",
+            "Venezuela",
+            "americas",
+            "beginner",
+          ],
+          // Americas · Intermediate (12)
+          [
+            "🇦🇬",
+            "アンティグア・バーブーダ",
+            "앤티가 바부다",
+            "Antigua and Barbuda",
+            "americas",
+            "intermediate",
+          ],
+          [
+            "🇧🇧",
+            "バルバドス",
+            "바베이도스",
+            "Barbados",
+            "americas",
+            "intermediate",
+          ],
+          ["🇧🇿", "ベリーズ", "벨리즈", "Belize", "americas", "intermediate"],
+          [
+            "🇨🇷",
+            "コスタリカ",
+            "코스타리카",
+            "Costa Rica",
+            "americas",
+            "intermediate",
+          ],
+          [
+            "🇩🇴",
+            "ドミニカ共和国",
+            "도미니카 공화국",
+            "Dominican Republic",
+            "americas",
+            "intermediate",
+          ],
+          [
+            "🇪🇨",
+            "エクアドル",
+            "에콰도르",
+            "Ecuador",
+            "americas",
+            "intermediate",
+          ],
+          [
+            "🇸🇻",
+            "エルサルバドル",
+            "엘살바도르",
+            "El Salvador",
+            "americas",
+            "intermediate",
+          ],
+          [
+            "🇬🇹",
+            "グアテマラ",
+            "과테말라",
+            "Guatemala",
+            "americas",
+            "intermediate",
+          ],
+          ["🇭🇹", "ハイチ", "아이티", "Haiti", "americas", "intermediate"],
+          [
+            "🇯🇲",
+            "ジャマイカ",
+            "자메이카",
+            "Jamaica",
+            "americas",
+            "intermediate",
+          ],
+          ["🇵🇦", "パナマ", "파나마", "Panama", "americas", "intermediate"],
+          [
+            "🇹🇹",
+            "トリニダード・トバゴ",
+            "트리니다드 토바고",
+            "Trinidad and Tobago",
+            "americas",
+            "intermediate",
+          ],
+          // Americas · Advanced (11)
+          ["🇧🇴", "ボリビア", "볼리비아", "Bolivia", "americas", "advanced"],
+          [
+            "🇩🇲",
+            "ドミニカ国",
+            "도미니카 연방",
+            "Dominica",
+            "americas",
+            "advanced",
+          ],
+          ["🇬🇩", "グレナダ", "그레나다", "Grenada", "americas", "advanced"],
+          ["🇬🇾", "ガイアナ", "가이아나", "Guyana", "americas", "advanced"],
+          [
+            "🇭🇳",
+            "ホンジュラス",
+            "온두라스",
+            "Honduras",
+            "americas",
+            "advanced",
+          ],
+          ["🇳🇮", "ニカラグア", "니카라과", "Nicaragua", "americas", "advanced"],
+          ["🇵🇾", "パラグアイ", "파라과이", "Paraguay", "americas", "advanced"],
+          [
+            "🇰🇳",
+            "セントクリストファー・ネービス",
+            "세인트키츠 네비스",
+            "Saint Kitts and Nevis",
+            "americas",
+            "advanced",
+          ],
+          [
+            "🇱🇨",
+            "セントルシア",
+            "세인트루시아",
+            "Saint Lucia",
+            "americas",
+            "advanced",
+          ],
+          [
+            "🇻🇨",
+            "セントビンセント・グレナディーン",
+            "세인트빈센트 그레나딘",
+            "Saint Vincent and the Grenadines",
+            "americas",
+            "advanced",
+          ],
+          ["🇸🇷", "スリナム", "수리남", "Suriname", "americas", "advanced"],
+
+          // Oceania · Beginner (3)
+          [
+            "🇦🇺",
+            "オーストラリア",
+            "오스트레일리아",
+            "Australia",
+            "asia",
+            "beginner",
+          ],
+          [
+            "🇳🇿",
+            "ニュージーランド",
+            "뉴질랜드",
+            "New Zealand",
+            "asia",
+            "beginner",
+          ],
+          [
+            "🇵🇬",
+            "パプアニューギニア",
+            "파푸아뉴기니",
+            "Papua New Guinea",
+            "asia",
+            "beginner",
+          ],
+          // Oceania · Intermediate (7)
+          ["🇫🇯", "フィジー", "피지", "Fiji", "asia", "intermediate"],
+          ["🇰🇮", "キリバス", "키리바시", "Kiribati", "asia", "intermediate"],
+          ["🇵🇼", "パラオ", "팔라우", "Palau", "asia", "intermediate"],
+          ["🇼🇸", "サモア", "사모아", "Samoa", "asia", "intermediate"],
+          [
+            "🇸🇧",
+            "ソロモン諸島",
+            "솔로몬 제도",
+            "Solomon Islands",
+            "asia",
+            "intermediate",
+          ],
+          ["🇹🇴", "トンガ", "통가", "Tonga", "asia", "intermediate"],
+          ["🇻🇺", "バヌアツ", "바누아투", "Vanuatu", "asia", "intermediate"],
+          // Oceania · Advanced (4)
+          [
+            "🇲🇭",
+            "マーシャル諸島",
+            "마셜 제도",
+            "Marshall Islands",
+            "asia",
+            "advanced",
+          ],
+          [
+            "🇫🇲",
+            "ミクロネシア連邦",
+            "미크로네시아 연방",
+            "Micronesia (Federated States of)",
+            "asia",
+            "advanced",
+          ],
+          ["🇳🇷", "ナウル", "나우루", "Nauru", "asia", "advanced"],
+          ["🇹🇻", "ツバル", "투발루", "Tuvalu", "asia", "advanced"],
+        ];
+
         const translations = {
           ja: {
             title: "国旗クイズ",
@@ -1749,12 +2356,13 @@
               "全10問。1問ごとの制限時間は5秒。早く正解するほど高得点（1問最大100点）。連続正解でコンボ倍率アップ。",
             difficulty: "難易度",
             quizRegion: "出題地域",
+            mapDescription: "太平洋を中心とした世界地図",
             regionNames: {
               all: "全地域",
               europe: "ヨーロッパ",
               asia: "アジア・オセアニア",
               africa: "アフリカ",
-              americas: "アメリカ州",
+              americas: "アメリカ",
             },
             rankingRegion: "地域",
             difficultyNames: {
@@ -1767,7 +2375,14 @@
               intermediate: "4択問題・標準的な国旗",
               advanced: "4択問題・難しい国旗のみ",
             },
-            language: "表示言語",
+            languageLabel: "言語",
+            reviewTitle: "10問の振り返り",
+            yourAnswer: "あなたの回答",
+            correctAnswer: "正解",
+            unanswered: "未回答",
+            reviewCorrect: "正解",
+            reviewIncorrect: "不正解",
+            themeToastPrefix: "テーマ",
             themeModes: { system: "自動", light: "ライト", dark: "ダーク" },
             start: "クイズを開始",
             openRanking: "ランキング",
@@ -1779,10 +2394,10 @@
               `${region} · ${level} · 正解 ${c}/10 · 最大コンボ ${combo}`,
             clearRanking: "記録を消去",
             confirmClearRanking: "ランキングの記録をすべて消去しますか？",
-            rankingQuestion: "順位",
             question: (n) => `第${n}問 / 10問`,
             seconds: (n) => `${n}秒`,
             prompt: "この国旗の国はどこ？",
+            flagLoadError: "国旗画像を読み込めませんでした",
             correct: "正解！",
             wrong: "不正解",
             timeout: "時間切れ！",
@@ -1794,7 +2409,8 @@
             points: (n) => `${n}点`,
             summary: (c) => `10問中${c}問正解（正答率 ${c * 10}%）`,
             retry: "もう一度挑戦する",
-            bestScore: (n) => `この難易度の最高得点：${n}点`,
+            bestScore: (region, level, n) =>
+              `最高得点（${region}・${level}）：${n}点`,
             pointsEarned: (n, m) => `+${n}点（コンボ倍率 x${m.toFixed(1)}）`,
             comboDisplay: (n, m) => `COMBO ${n} · x${m.toFixed(1)}`,
             maxCombo: (n) => `最高コンボ：${n}`,
@@ -1811,6 +2427,7 @@
               "총 10문제, 문제당 제한 시간은 5초입니다. 빨리 맞힐수록 높은 점수(문제당 최대 100점)를 받고, 연속 정답 시 콤보 배율이 올라갑니다.",
             difficulty: "난이도",
             quizRegion: "출제 지역",
+            mapDescription: "태평양 중심 세계 지도",
             regionNames: {
               all: "전체 지역",
               europe: "유럽",
@@ -1829,7 +2446,14 @@
               intermediate: "4지선다 · 보통 난이도 국기",
               advanced: "4지선다 · 어려운 국기만",
             },
-            language: "표시 언어",
+            languageLabel: "언어",
+            reviewTitle: "10문제 복습",
+            yourAnswer: "내 답변",
+            correctAnswer: "정답",
+            unanswered: "미응답",
+            reviewCorrect: "정답",
+            reviewIncorrect: "오답",
+            themeToastPrefix: "테마",
             themeModes: { system: "자동", light: "라이트", dark: "다크" },
             start: "퀴즈 시작",
             openRanking: "랭킹",
@@ -1841,10 +2465,10 @@
               `${region} · ${level} · 정답 ${c}/10 · 최고 콤보 ${combo}`,
             clearRanking: "기록 삭제",
             confirmClearRanking: "랭킹 기록을 모두 삭제할까요?",
-            rankingQuestion: "순위",
             question: (n) => `${n}번 문제 / 10문제`,
             seconds: (n) => `${n}초`,
             prompt: "이 국기는 어느 나라의 국기일까요?",
+            flagLoadError: "국기 이미지를 불러오지 못했습니다",
             correct: "정답!",
             wrong: "오답",
             timeout: "시간 초과!",
@@ -1856,7 +2480,8 @@
             points: (n) => `${n}점`,
             summary: (c) => `10문제 중 ${c}문제 정답 (정답률 ${c * 10}%)`,
             retry: "다시 도전하기",
-            bestScore: (n) => `현재 난이도 최고 점수: ${n}점`,
+            bestScore: (region, level, n) =>
+              `최고 점수 (${region} · ${level}): ${n}점`,
             pointsEarned: (n, m) => `+${n}점 (콤보 배율 x${m.toFixed(1)})`,
             comboDisplay: (n, m) => `COMBO ${n} · x${m.toFixed(1)}`,
             maxCombo: (n) => `최고 콤보: ${n}`,
@@ -1864,6 +2489,76 @@
             giveUp: "포기하고 홈으로 돌아가기",
             confirmGiveUp:
               "퀴즈를 종료하고 홈으로 돌아갈까요?\n지금까지의 점수는 기록되지 않습니다.",
+          },
+          cn: {
+            title: "国旗测验",
+            score: "得分",
+            welcome: "看国旗，猜国家名称。",
+            description:
+              "共10题，每题限时5秒。答题越快，得分越高（每题最高100分）；连续答对可提高连击倍率。",
+            difficulty: "难度",
+            quizRegion: "出题地区",
+            mapDescription: "以太平洋为中心的世界地图",
+            regionNames: {
+              all: "全部地区",
+              europe: "欧洲",
+              asia: "亚洲和大洋洲",
+              africa: "非洲",
+              americas: "美洲",
+            },
+            rankingRegion: "地区",
+            difficultyNames: {
+              beginner: "初级",
+              intermediate: "中级",
+              advanced: "高级",
+            },
+            difficultyDetails: {
+              beginner: "三选一 · 仅包含简单国旗",
+              intermediate: "四选一 · 标准难度国旗",
+              advanced: "四选一 · 仅包含较难国旗",
+            },
+            languageLabel: "语言",
+            reviewTitle: "10题答题回顾",
+            yourAnswer: "你的答案",
+            correctAnswer: "正确答案",
+            unanswered: "未作答",
+            reviewCorrect: "回答正确",
+            reviewIncorrect: "回答错误",
+            themeToastPrefix: "主题",
+            themeModes: { system: "跟随系统", light: "浅色", dark: "深色" },
+            start: "开始测验",
+            openRanking: "排行榜",
+            rankingTitle: "排行榜",
+            rankingFilter: "难度",
+            rankingAll: "全部难度",
+            rankingEmpty: "暂无记录。",
+            rankingDetails: (region, level, c, combo) =>
+              `${region} · ${level} · 答对 ${c}/10 · 最高连击 ${combo}`,
+            clearRanking: "清空记录",
+            confirmClearRanking: "确定要清空所有排行榜记录吗？",
+            question: (n) => `第${n}题 / 共10题`,
+            seconds: (n) => `${n}秒`,
+            prompt: "这面国旗属于哪个国家？",
+            flagLoadError: "无法加载国旗图片",
+            correct: "回答正确！",
+            wrong: "回答错误",
+            timeout: "时间到！",
+            answer: "正确答案是",
+            next: "下一题",
+            results: "查看结果",
+            finished: "测验结束！",
+            perfect: "PERFECT！全部答对！",
+            points: (n) => `${n}分`,
+            summary: (c) => `10题中答对${c}题（正确率 ${c * 10}%）`,
+            retry: "再玩一次",
+            bestScore: (region, level, n) =>
+              `最高分（${region} · ${level}）：${n}分`,
+            pointsEarned: (n, m) => `+${n}分（连击倍率 x${m.toFixed(1)}）`,
+            comboDisplay: (n, m) => `连击 ${n} · x${m.toFixed(1)}`,
+            maxCombo: (n) => `最高连击：${n}`,
+            home: "返回首页",
+            giveUp: "放弃并返回首页",
+            confirmGiveUp: "确定要结束测验并返回首页吗？\n本轮得分将不会保存。",
           },
           en: {
             title: "Flag Quiz",
@@ -1873,6 +2568,7 @@
               "10 questions, 5 seconds each. The faster you answer, the more points (up to 100 per question); consecutive correct answers raise your combo multiplier.",
             difficulty: "Difficulty",
             quizRegion: "Quiz region",
+            mapDescription: "Pacific-centered world map",
             regionNames: {
               all: "All regions",
               europe: "Europe",
@@ -1891,7 +2587,14 @@
               intermediate: "4 choices · Standard flags",
               advanced: "4 choices · Hard flags only",
             },
-            language: "Language",
+            languageLabel: "Language",
+            reviewTitle: "Review all 10 questions",
+            yourAnswer: "Your answer",
+            correctAnswer: "Correct answer",
+            unanswered: "No answer",
+            reviewCorrect: "Correct",
+            reviewIncorrect: "Incorrect",
+            themeToastPrefix: "Theme",
             themeModes: { system: "Auto", light: "Light", dark: "Dark" },
             start: "Start quiz",
             openRanking: "Ranking",
@@ -1903,10 +2606,10 @@
               `${region} · ${level} · Correct ${c}/10 · Max combo ${combo}`,
             clearRanking: "Clear records",
             confirmClearRanking: "Delete all ranking records?",
-            rankingQuestion: "Rank",
             question: (n) => `Question ${n} of 10`,
             seconds: (n) => `${n}s`,
             prompt: "Which country does this flag belong to?",
+            flagLoadError: "Flag image could not be loaded",
             correct: "Correct!",
             wrong: "Incorrect",
             timeout: "Time's up!",
@@ -1918,7 +2621,8 @@
             points: (n) => `${n} points`,
             summary: (c) => `${c} out of 10 correct (${c * 10}% accuracy)`,
             retry: "Play again",
-            bestScore: (n) => `Best score for this difficulty: ${n} points`,
+            bestScore: (region, level, n) =>
+              `Best score (${region} · ${level}): ${n} points`,
             pointsEarned: (n, m) =>
               `+${n} points (combo multiplier x${m.toFixed(1)})`,
             comboDisplay: (n, m) => `COMBO ${n} · x${m.toFixed(1)}`,
@@ -1929,6 +2633,7 @@
               "Are you sure you want to end the quiz and return home?\nYour score from this round will not be saved.",
           },
         };
+
         const $ = (id) => document.getElementById(id);
         const store = {
           get: (k) => {
@@ -1949,10 +2654,18 @@
             } catch {}
           },
         };
+
         function detectLanguage() {
-          const l = (navigator.language || "en").toLowerCase();
-          return l.startsWith("ja") ? "ja" : l.startsWith("ko") ? "ko" : "en";
+          const l = (navigator.language || "ja").toLowerCase();
+          return l.startsWith("ja")
+            ? "ja"
+            : l.startsWith("ko")
+              ? "ko"
+              : l.startsWith("zh")
+                ? "cn"
+                : "en";
         }
+
         let muted = store.get("flagQuizMuted") === "1";
         function updateSoundButton() {
           const b = $("soundToggle");
@@ -1963,19 +2676,35 @@
             ja: ["音を消す", "音を出す"],
             ko: ["소리 끄기", "소리 켜기"],
             en: ["Mute sound", "Unmute sound"],
+            cn: ["关闭声音", "开启声音"],
           }[language] || ["Mute sound", "Unmute sound"];
           b.title = b.ariaLabel = muted ? label[1] : label[0];
         }
+
+        // Audio management with DynamicsCompressor to prevent clipping
         let audioContext = null,
+          masterOut = null,
           bgmTimer = null,
           bgmStep = 0;
+
         function getAudioContext() {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return null;
-          if (!audioContext) audioContext = new AudioCtx();
+          if (!audioContext) {
+            audioContext = new AudioCtx();
+            const compressor = audioContext.createDynamicsCompressor();
+            compressor.threshold.setValueAtTime(-16, audioContext.currentTime);
+            compressor.knee.setValueAtTime(12, audioContext.currentTime);
+            compressor.ratio.setValueAtTime(6, audioContext.currentTime);
+            compressor.attack.setValueAtTime(0.005, audioContext.currentTime);
+            compressor.release.setValueAtTime(0.15, audioContext.currentTime);
+            compressor.connect(audioContext.destination);
+            masterOut = compressor;
+          }
           if (audioContext.state === "suspended") audioContext.resume();
           return audioContext;
         }
+
         function playTone(
           frequency,
           duration,
@@ -1985,7 +2714,7 @@
         ) {
           if (muted) return;
           const ctx = getAudioContext();
-          if (!ctx) return;
+          if (!ctx || !masterOut) return;
           const oscillator = ctx.createOscillator();
           const gain = ctx.createGain();
           const startAt = ctx.currentTime + delay;
@@ -1998,13 +2727,13 @@
           );
           gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
           oscillator.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(masterOut);
           oscillator.start(startAt);
           oscillator.stop(startAt + duration + 0.02);
         }
+
         function playEffect(kind) {
           if (kind === "correct") {
-            // はっきり聞こえる2音の「ピンポン！」
             playTone(784, 0.17, "triangle", 0.18);
             playTone(1046, 0.23, "triangle", 0.2, 0.17);
           } else if (kind === "wrong") {
@@ -2013,22 +2742,24 @@
             playTone(520, 0.055, "sine", 0.055);
           }
         }
+
         const bgmNotes = [392, 494, 587, 494, 440, 523, 659, 523];
         function startBgm() {
           if (bgmTimer !== null) return;
           getAudioContext();
           bgmTimer = setInterval(() => {
-            playTone(bgmNotes[bgmStep % bgmNotes.length], 0.34, "sine", 0.035);
+            playTone(bgmNotes[bgmStep % bgmNotes.length], 0.34, "sine", 0.032);
             bgmStep++;
           }, 420);
         }
+
         function stopBgm() {
           if (bgmTimer !== null) {
             clearInterval(bgmTimer);
             bgmTimer = null;
           }
         }
-        let victoryMusicTimer = null;
+
         const victoryNodes = [];
         function stopVictoryMusic() {
           victoryNodes.splice(0).forEach((o) => {
@@ -2037,6 +2768,7 @@
             } catch {}
           });
         }
+
         function scheduleVictoryTone(
           ctx,
           frequency,
@@ -2045,6 +2777,7 @@
           volume,
           type = "triangle",
         ) {
+          if (!masterOut) return;
           const oscillator = ctx.createOscillator();
           const gain = ctx.createGain();
           victoryNodes.push(oscillator);
@@ -2054,18 +2787,17 @@
           gain.gain.linearRampToValueAtTime(volume, startAt + 0.045);
           gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
           oscillator.connect(gain);
-          gain.connect(ctx.destination);
+          gain.connect(masterOut);
           oscillator.start(startAt);
           oscillator.stop(startAt + duration + 0.03);
         }
+
         function playVictoryMusic() {
           stopBgm();
           if (muted) return;
           const ctx = getAudioContext();
           if (!ctx) return;
-          if (victoryMusicTimer !== null) clearTimeout(victoryMusicTimer);
           const startAt = ctx.currentTime + 0.06;
-          // Bright, layered major-key fanfare: sustained chords, bass and a rising melody.
           const chords = [
             [261.63, 329.63, 392.0, 523.25],
             [196.0, 246.94, 293.66, 392.0],
@@ -2084,11 +2816,11 @@
                 frequency,
                 at,
                 duration,
-                j === 0 ? 0.045 : 0.026,
+                j === 0 ? 0.036 : 0.02,
                 "sawtooth",
               );
             });
-            scheduleVictoryTone(ctx, chord[0] / 2, at, duration, 0.055, "sine");
+            scheduleVictoryTone(ctx, chord[0] / 2, at, duration, 0.045, "sine");
           });
           const melody = [
             [523.25, 0.0],
@@ -2118,11 +2850,12 @@
               frequency,
               startAt + offset,
               i >= 18 ? 0.85 : 0.34,
-              0.075,
+              0.065,
               "triangle",
             );
           });
         }
+
         let confettiFrame = null;
         function stopConfetti() {
           if (confettiFrame !== null) cancelAnimationFrame(confettiFrame);
@@ -2134,6 +2867,7 @@
             canvas.style.display = "none";
           }
         }
+
         function launchConfetti() {
           stopConfetti();
           const canvas = $("confettiCanvas");
@@ -2201,6 +2935,7 @@
           };
           confettiFrame = requestAnimationFrame(draw);
         }
+
         const RANKING_STORAGE_KEY = "flagQuizRankingHistory_v1";
         function loadRankingHistory() {
           try {
@@ -2235,9 +2970,11 @@
             return [];
           }
         }
+
         let rankingHistory = loadRankingHistory();
         let rankingDifficultyFilter = "all";
         let rankingRegionFilter = "all";
+
         function saveRankingResult() {
           rankingHistory.push({
             score,
@@ -2258,7 +2995,7 @@
           rankingHistory = rankingHistory.filter((r) => {
             const k = r.difficulty + "|" + r.region;
             seenCount[k] = (seenCount[k] || 0) + 1;
-            return seenCount[k] <= 30; // 難易度×地域ごとに上位30件
+            return seenCount[k] <= 30;
           });
           try {
             store.set(RANKING_STORAGE_KEY, JSON.stringify(rankingHistory));
@@ -2266,6 +3003,7 @@
             console.warn("Could not save ranking history:", error);
           }
         }
+
         function bestForCategory() {
           return rankingHistory
             .filter(
@@ -2273,6 +3011,7 @@
             )
             .reduce((m, r) => Math.max(m, r.score), 0);
         }
+
         function renderRanking() {
           const t = translations[language];
           const regionFilter = rankingRegionFilter;
@@ -2319,11 +3058,12 @@
             );
             const points = document.createElement("div");
             points.className = "ranking-score";
-            points.textContent = `${item.score.toLocaleString()}${language === "en" ? " pts" : language === "ko" ? "점" : "点"}`;
+            points.textContent = `${item.score.toLocaleString()}${language === "en" ? " pts" : language === "ko" ? "점" : language === "cn" ? "分" : "点"}`;
             row.append(rank, details, points);
             list.appendChild(row);
           });
         }
+
         function showRanking() {
           $("intro").classList.add("hidden");
           $("ranking").classList.remove("hidden");
@@ -2333,17 +3073,14 @@
           updateRegionMapButtons("ranking", rankingRegionFilter);
           renderRanking();
         }
+
         function returnFromRanking() {
           $("ranking").classList.add("hidden");
           $("languageSwitcher").classList.remove("hidden");
           $("intro").classList.remove("hidden");
         }
-        const loadHighScore = (level) => {
-          const saved = store.get(`europeFlagQuizHighScore_v2_${level}`);
-          if (saved !== null) return Number(saved) || 0;
-          return 0;
-        };
-        let language = ["en", "ja", "ko"].includes(
+
+        let language = ["en", "ja", "ko", "cn"].includes(
             store.get("flagQuizLanguage"),
           )
             ? store.get("flagQuizLanguage")
@@ -2351,22 +3088,21 @@
           difficulty = "intermediate",
           selectedRegion = "all",
           choiceCount = 4,
-          timeLimit = 10,
+          timeLimit = 5,
           questions = [],
           index = 0,
           score = 0,
-          highScores = {
-            beginner: loadHighScore("beginner"),
-            intermediate: loadHighScore("intermediate"),
-            advanced: loadHighScore("advanced"),
-          },
           correct = 0,
           comboCount = 0,
           maxCombo = 0,
           seconds = 5,
           questionStartedAt = 0,
           timer = null,
-          answered = false;
+          answered = false,
+          resultLockTimer = null,
+          answerHistory = [],
+          themeToastTimer = null;
+
         let themeMode = ["system", "light", "dark"].includes(
           store.get("flagQuizTheme"),
         )
@@ -2375,6 +3111,7 @@
         const systemPrefersDark = window.matchMedia(
           "(prefers-color-scheme: dark)",
         );
+
         function applyTheme() {
           const resolvedTheme =
             themeMode === "system"
@@ -2390,25 +3127,55 @@
               resolvedTheme === "dark" ? "#101522" : "#f7f4fc",
             );
           const labels = translations[language].themeModes;
-          const label = labels[themeMode];
-          $("themeToggle").textContent =
-            `${themeMode === "system" ? "◐" : themeMode === "light" ? "☀" : "☾"} ${label}`;
+          const icon =
+            themeMode === "system" ? "◐" : themeMode === "light" ? "☀" : "☾";
+          $("themeToggle").textContent = icon;
+          const themeLabel = {
+            ja: "テーマ",
+            ko: "테마",
+            en: "Theme",
+            cn: "主题",
+          }[language];
+          const changeThemeLabel = {
+            ja: "テーマを変更",
+            ko: "테마 변경",
+            en: "Change theme",
+            cn: "更改主题",
+          }[language];
           $("themeToggle").setAttribute(
             "aria-label",
-            `${language === "ja" ? "テーマ" : language === "ko" ? "테마" : "Theme"}: ${label}`,
+            `${themeLabel}: ${labels[themeMode]}`,
           );
-          $("themeToggle").title =
-            `${language === "ja" ? "クリックしてテーマを変更" : language === "ko" ? "클릭하여 테마 변경" : "Click to change theme"}`;
+          $("themeToggle").title = changeThemeLabel;
         }
+
+        function showThemeToast() {
+          const t = translations[language];
+          const icon =
+            themeMode === "system" ? "◐" : themeMode === "light" ? "☀" : "☾";
+          const toast = $("themeToast");
+          toast.textContent = `${icon} ${t.themeToastPrefix}: ${t.themeModes[themeMode]}`;
+          toast.classList.remove("show");
+          void toast.offsetWidth;
+          toast.classList.add("show");
+          if (themeToastTimer !== null) clearTimeout(themeToastTimer);
+          themeToastTimer = setTimeout(() => {
+            toast.classList.remove("show");
+            themeToastTimer = null;
+          }, 1400);
+        }
+
         $("themeToggle").addEventListener("click", () => {
           const modes = ["system", "light", "dark"];
           themeMode = modes[(modes.indexOf(themeMode) + 1) % modes.length];
           store.set("flagQuizTheme", themeMode);
           applyTheme();
+          showThemeToast();
         });
         systemPrefersDark.addEventListener?.("change", () => {
           if (themeMode === "system") applyTheme();
         });
+
         const shuffle = (arr) => {
           const a = [...arr];
           for (let i = a.length - 1; i > 0; i--) {
@@ -2417,240 +3184,110 @@
           }
           return a;
         };
-        const difficultyCountryNames = {
-          beginner: new Set([
-            "Austria",
-            "Belgium",
-            "Denmark",
-            "Finland",
-            "France",
-            "Germany",
-            "Greece",
-            "Italy",
-            "Netherlands",
-            "Norway",
-            "Portugal",
-            "Spain",
-            "Sweden",
-            "Switzerland",
-            "United Kingdom",
-            "Japan",
-            "South Korea",
-            "China",
-            "India",
-            "Thailand",
-            "Vietnam",
-            "Singapore",
-            "Indonesia",
-            "Philippines",
-            "Malaysia",
-            "North Korea",
-            "Iran",
-            "Saudi Arabia",
-            "United Arab Emirates",
-            "Qatar",
-            "Israel",
-            // Africa · Beginner (18)
-            "Algeria",
-            "Angola",
-            "Botswana",
-            "Cameroon",
-            "Cabo Verde",
-            "Egypt",
-            "Ethiopia",
-            "Ghana",
-            "Kenya",
-            "Madagascar",
-            "Mauritius",
-            "Morocco",
-            "Mozambique",
-            "Nigeria",
-            "Senegal",
-            "South Africa",
-            "Tanzania",
-            "Tunisia",
-            // Americas · Beginner (12)
-            "Argentina",
-            "Bahamas",
-            "Brazil",
-            "Canada",
-            "Chile",
-            "Colombia",
-            "Cuba",
-            "Mexico",
-            "Peru",
-            "United States",
-            "Uruguay",
-            "Venezuela",
-            // Oceania · Beginner (3)
-            "Australia",
-            "New Zealand",
-            "Papua New Guinea",
-          ]),
-          intermediate: new Set([
-            "Belarus",
-            "Bulgaria",
-            "Croatia",
-            "Czechia",
-            "Estonia",
-            "Hungary",
-            "Iceland",
-            "Ireland",
-            "Latvia",
-            "Lithuania",
-            "Luxembourg",
-            "Poland",
-            "Romania",
-            "Russia",
-            "Ukraine",
-            "Pakistan",
-            "Bangladesh",
-            "Nepal",
-            "Sri Lanka",
-            "Mongolia",
-            "Kazakhstan",
-            "Uzbekistan",
-            "Cambodia",
-            "Laos",
-            "Myanmar",
-            "Maldives",
-            "Iraq",
-            "Yemen",
-            "Syria",
-            "Palestine",
-            "Bahrain",
-            // Africa · Intermediate (18)
-            "Benin",
-            "Burkina Faso",
-            "Burundi",
-            "Central African Republic",
-            "Chad",
-            "Comoros",
-            "Côte d'Ivoire",
-            "Djibouti",
-            "Equatorial Guinea",
-            "Eritrea",
-            "Gabon",
-            "Gambia",
-            "Guinea",
-            "Lesotho",
-            "Liberia",
-            "Malawi",
-            "Namibia",
-            "Rwanda",
-            // Americas · Intermediate (12)
-            "Antigua and Barbuda",
-            "Barbados",
-            "Belize",
-            "Costa Rica",
-            "Dominican Republic",
-            "Ecuador",
-            "El Salvador",
-            "Guatemala",
-            "Haiti",
-            "Jamaica",
-            "Panama",
-            "Trinidad and Tobago",
-            // Oceania · Intermediate (7)
-            "Fiji",
-            "Kiribati",
-            "Palau",
-            "Samoa",
-            "Solomon Islands",
-            "Tonga",
-            "Vanuatu",
-          ]),
-          advanced: new Set([
-            "Albania",
-            "Andorra",
-            "Bosnia and Herzegovina",
-            "Cyprus",
-            "Liechtenstein",
-            "Malta",
-            "Moldova",
-            "Monaco",
-            "Montenegro",
-            "North Macedonia",
-            "San Marino",
-            "Serbia",
-            "Slovakia",
-            "Slovenia",
-            "Vatican City",
-            "Afghanistan",
-            "Bhutan",
-            "Brunei",
-            "Timor-Leste",
-            "Kyrgyzstan",
-            "Tajikistan",
-            "Turkmenistan",
-            "Lebanon",
-            "Jordan",
-            "Oman",
-            "Armenia",
-            "Azerbaijan",
-            "Georgia",
-            "Kuwait",
-            "Türkiye",
-            "Cyprus",
-            // Africa · Advanced (18)
-            "Republic of the Congo",
-            "Democratic Republic of the Congo",
-            "Eswatini",
-            "Guinea-Bissau",
-            "Libya",
-            "Mali",
-            "Mauritania",
-            "Niger",
-            "Sao Tome and Principe",
-            "Seychelles",
-            "Sierra Leone",
-            "Somalia",
-            "South Sudan",
-            "Sudan",
-            "Togo",
-            "Uganda",
-            "Zambia",
-            "Zimbabwe",
-            // Americas · Advanced (11)
-            "Bolivia",
-            "Dominica",
-            "Grenada",
-            "Guyana",
-            "Honduras",
-            "Nicaragua",
-            "Paraguay",
-            "Saint Kitts and Nevis",
-            "Saint Lucia",
-            "Saint Vincent and the Grenadines",
-            "Suriname",
-            // Oceania · Advanced (4)
-            "Marshall Islands",
-            "Micronesia (Federated States of)",
-            "Nauru",
-            "Tuvalu",
-          ]),
-        };
+
         function getCountryPool(level) {
-          const selectedNames =
-            difficultyCountryNames[level] ||
-            difficultyCountryNames.intermediate;
           return countries.filter(
             (country) =>
-              selectedNames.has(country[3]) &&
+              country[5] === level &&
               (selectedRegion === "all" || country[4] === selectedRegion),
           );
         }
-        const countryName = (c) =>
-          c[language === "ja" ? 1 : language === "ko" ? 2 : 3];
+
+        const simplifiedChineseRegionNames =
+          typeof Intl !== "undefined" && Intl.DisplayNames
+            ? new Intl.DisplayNames(["zh-CN"], { type: "region" })
+            : null;
+        const countryName = (c) => {
+          if (language === "ja") return c[1];
+          if (language === "ko") return c[2];
+          if (language === "cn" && simplifiedChineseRegionNames) {
+            const localizedName = simplifiedChineseRegionNames.of(
+              flagCode(c[0]).toUpperCase(),
+            );
+            if (localizedName) return localizedName;
+          }
+          return c[3];
+        };
+
         function stopTimer() {
           if (timer !== null) {
             clearInterval(timer);
             timer = null;
           }
         }
+
+        function renderAnswerReview() {
+          const t = translations[language];
+          const list = $("answerReviewList");
+          list.replaceChildren();
+          $("reviewTitle").textContent = t.reviewTitle;
+          answerHistory.forEach((entry, i) => {
+            const row = document.createElement("div");
+            row.className = "answer-review-item";
+            const flag = document.createElement("div");
+            flag.className = "answer-review-flag";
+            const flagImage = document.createElement("img");
+            flagImage.alt = "";
+            flagImage.loading = "lazy";
+            flagImage.src = `https://flagcdn.com/${flagCode(entry.country[0])}.svg`;
+            flagImage.addEventListener(
+              "error",
+              () => {
+                const placeholder = document.createElement("span");
+                placeholder.className = "flag-unavailable";
+                placeholder.textContent = "🏳";
+                placeholder.title = t.flagLoadError;
+                flag.replaceChildren(placeholder);
+              },
+              { once: true },
+            );
+            flag.appendChild(flagImage);
+            const copy = document.createElement("div");
+            copy.className = "answer-review-copy";
+            const number = document.createElement("div");
+            number.className = "answer-review-number";
+            number.textContent = t.question(i + 1);
+            const country = document.createElement("div");
+            country.className = "answer-review-country";
+            country.textContent = countryName(entry.country);
+            const detail = document.createElement("div");
+            detail.className = "answer-review-detail";
+            const chosenName = entry.chosen
+              ? countryName(entry.chosen)
+              : t.unanswered;
+            detail.textContent = `${t.yourAnswer}: ${chosenName} · ${t.correctAnswer}: ${countryName(entry.country)}`;
+            copy.append(number, country, detail);
+            const status = document.createElement("span");
+            status.className = `answer-review-status ${entry.isCorrect ? "ok" : "ng"}`;
+            status.textContent = entry.isCorrect
+              ? t.reviewCorrect
+              : t.reviewIncorrect;
+            row.append(flag, copy, status);
+            list.appendChild(row);
+          });
+        }
+
+        function renderResultTexts() {
+          const t = translations[language];
+          const perfectClear =
+            questions.length > 0 && correct === questions.length;
+          $("resultTitle").textContent = perfectClear ? t.perfect : t.finished;
+          $("finalscore").textContent = t.points(score);
+          $("summary").textContent = t.summary(correct);
+          $("maxCombo").textContent = t.maxCombo(maxCombo);
+          $("bestScore").textContent = t.bestScore(
+            t.regionNames[selectedRegion],
+            t.difficultyNames[difficulty],
+            bestForCategory(),
+          );
+          renderAnswerReview();
+        }
+
         function applyLanguage() {
           const t = translations[language];
-          document.documentElement.lang = language;
+          document.documentElement.lang =
+            language === "cn" ? "zh-CN" : language;
+          document.title = `${t.title} | Flag Quiz`;
           applyTheme();
           $("siteTitle").textContent = t.title;
           $("scoreLabel").textContent = t.score;
@@ -2659,6 +3296,16 @@
           $("difficultyLabel").textContent = t.difficulty;
           $("quizRegionLabel").textContent = t.quizRegion;
           $("rankingRegionFilterLabel").textContent = t.rankingRegion;
+          $("quizRegionMap").setAttribute("aria-label", t.quizRegion);
+          $("rankingRegionMap").setAttribute("aria-label", t.rankingRegion);
+          document.querySelectorAll(".world-map").forEach((map) => {
+            map.setAttribute("aria-label", t.mapDescription);
+          });
+          $("homeDifficultyTabs").setAttribute("aria-label", t.difficulty);
+          $("rankingDifficultyTabs").setAttribute(
+            "aria-label",
+            t.rankingFilter,
+          );
           $("rankingFilterLabel").textContent = t.rankingFilter;
           document
             .querySelectorAll("[data-home-difficulty]")
@@ -2685,6 +3332,13 @@
           updateRankingDifficultyTabs();
           updateRegionMapButtons("home", selectedRegion);
           updateRegionMapButtons("ranking", rankingRegionFilter);
+          const languageCode = { en: "EN", ja: "JP", ko: "KR", cn: "CN" }[
+            language
+          ];
+          $("languageSummary").textContent = languageCode;
+          $("languageSwitcher")
+            .querySelector(".language-options")
+            .setAttribute("aria-label", t.languageLabel);
           document.querySelectorAll("[data-language]").forEach((button) => {
             const selected = button.dataset.language === language;
             button.classList.toggle("active", selected);
@@ -2696,14 +3350,15 @@
           $("clearRanking").textContent = t.clearRanking;
           $("rankingHome").textContent = t.home;
           $("prompt").textContent = t.prompt;
-          $("resultTitle").textContent = t.finished;
           $("retry").textContent = t.retry;
           $("homeButton").textContent = t.home;
           $("giveUp").textContent = t.giveUp;
           updateSoundButton();
           updateDifficulty();
           if (!$("ranking").classList.contains("hidden")) renderRanking();
+          if (!$("result").classList.contains("hidden")) renderResultTexts();
         }
+
         function updateHomeDifficultyTabs() {
           document
             .querySelectorAll("[data-home-difficulty]")
@@ -2713,6 +3368,7 @@
               button.setAttribute("aria-pressed", String(active));
             });
         }
+
         function updateRankingDifficultyTabs() {
           document
             .querySelectorAll("[data-ranking-difficulty]")
@@ -2723,6 +3379,7 @@
               button.setAttribute("aria-pressed", String(active));
             });
         }
+
         function updateRegionMapButtons(target, value) {
           document
             .querySelectorAll(`[data-region-target="${target}"][data-region]`)
@@ -2732,6 +3389,7 @@
               button.setAttribute("aria-pressed", String(active));
             });
         }
+
         function updateDifficulty() {
           const settings = {
             beginner: { choices: 3, seconds: 5 },
@@ -2743,10 +3401,11 @@
           timeLimit = selected.seconds;
           updateHomeDifficultyTabs();
         }
+
         function getComboMultiplier(count) {
-          // 1問目はx1.0、2問目以降は連続正解ごとにx0.5加算。
           return count <= 1 ? 1.0 : 1.0 + (count - 1) * 0.5;
         }
+
         function updateComboDisplay() {
           const multiplier = getComboMultiplier(comboCount);
           const display = $("comboDisplay");
@@ -2756,7 +3415,9 @@
           );
           display.classList.toggle("active", comboCount >= 2);
         }
+
         function startQuiz() {
+          playEffect("click");
           stopConfetti();
           stopVictoryMusic();
           getAudioContext();
@@ -2765,6 +3426,7 @@
           stopTimer();
           const countryPool = getCountryPool(difficulty);
           questions = shuffle(countryPool).slice(0, 10);
+          answerHistory = [];
           index = 0;
           score = 0;
           correct = 0;
@@ -2779,6 +3441,7 @@
           $("game").classList.remove("hidden");
           showQuestion();
         }
+
         const SIMILAR_FLAG_GROUPS = [
           ["Indonesia", "Monaco", "Poland"],
           ["Romania", "Chad", "Andorra", "Moldova"],
@@ -2808,14 +3471,17 @@
           ["Liechtenstein", "Haiti"],
           ["Japan", "Bangladesh"],
         ];
+
         function flagCode(emoji) {
           return [...emoji]
             .map((c) => String.fromCharCode(c.codePointAt(0) - 0x1f1e6 + 97))
             .join("");
         }
+
         function preloadFlag(emoji) {
           new Image().src = `https://flagcdn.com/${flagCode(emoji)}.svg`;
         }
+
         function renderFlag(emoji) {
           const box = $("flag");
           box.replaceChildren();
@@ -2826,10 +3492,21 @@
           img.decoding = "async";
           img.src = `https://flagcdn.com/${flagCode(emoji)}.svg`;
           img.addEventListener("error", () => {
-            box.textContent = emoji; // 画像が読めない時は絵文字にフォールバック
+            box.replaceChildren();
+            const fallback = document.createElement("div");
+            fallback.className = "flag-fallback";
+            const emojiSpan = document.createElement("span");
+            emojiSpan.className = "flag-fallback-emoji";
+            emojiSpan.textContent = emoji;
+            const textSpan = document.createElement("span");
+            textSpan.className = "flag-fallback-text";
+            textSpan.textContent = translations[language].flagLoadError;
+            fallback.append(emojiSpan, textSpan);
+            box.appendChild(fallback);
           });
           box.appendChild(img);
         }
+
         function startTimer() {
           stopTimer();
           timer = setInterval(() => {
@@ -2845,6 +3522,7 @@
             if (remainingSeconds <= 0) answer(false, true, null);
           }, 100);
         }
+
         function showQuestion() {
           stopTimer();
           answered = false;
@@ -2866,7 +3544,6 @@
             SIMILAR_FLAG_GROUPS.filter((g) => g.includes(q[3])).flat(),
           );
           const others = countryPool.filter((c) => c !== q);
-          // 似た国旗は後回し（候補が足りない時だけ使う）
           const distractors = [
             ...shuffle(others.filter((c) => !similarNames.has(c[3]))),
             ...shuffle(others.filter((c) => similarNames.has(c[3]))),
@@ -2887,19 +3564,25 @@
           });
           startTimer();
         }
+
         function answer(isCorrect, timedOut, chosen) {
           if (answered) return;
           answered = true;
           stopTimer();
           const t = translations[language],
             correctCountry = questions[index];
+          answerHistory[index] = {
+            country: correctCountry,
+            chosen: chosen || null,
+            isCorrect: Boolean(isCorrect),
+            timedOut: Boolean(timedOut),
+          };
           playEffect(isCorrect ? "correct" : "wrong");
           let earnedPoints = 0;
           let appliedMultiplier = 1.0;
           if (isCorrect) {
             const elapsedSeconds =
               (performance.now() - questionStartedAt) / 1000;
-            // 制限時間に比例して100点から減点（難易度による有利不利をなくす）。正解なら最低1点。
             const basePoints = Math.max(
               1,
               Math.round(
@@ -2943,7 +3626,9 @@
             index === questions.length - 1 ? t.results : t.next;
           $("next").classList.remove("hidden");
         }
+
         function giveUpAndReturnHome() {
+          playEffect("click");
           const t = translations[language];
           const wasRunning = !answered && timer !== null;
           const pausedAt = performance.now();
@@ -2958,6 +3643,7 @@
           stopBgm();
           answered = true;
           questions = [];
+          answerHistory = [];
           index = 0;
           score = 0;
           correct = 0;
@@ -2974,8 +3660,10 @@
           $("result").classList.add("hidden");
           $("intro").classList.remove("hidden");
         }
+
         function nextQuestion() {
           if (!answered) return;
+          playEffect("click");
           if (index < questions.length - 1) {
             index++;
             showQuestion();
@@ -2985,32 +3673,39 @@
           stopBgm();
           $("game").classList.add("hidden");
           $("scorebox").classList.add("hidden");
+          $("languageSwitcher").classList.remove("hidden");
           $("result").classList.remove("hidden");
           const perfectClear =
             questions.length > 0 && correct === questions.length;
           $("result").classList.toggle("perfect", perfectClear);
-          $("resultTitle").textContent = perfectClear
-            ? translations[language].perfect
-            : translations[language].finished;
           if (perfectClear) {
             launchConfetti();
             playVictoryMusic();
           }
 
           saveRankingResult();
-          $("finalscore").textContent = translations[language].points(score);
-          $("summary").textContent = translations[language].summary(correct);
-          $("maxCombo").textContent = translations[language].maxCombo(maxCombo);
-          $("bestScore").textContent =
-            translations[language].bestScore(bestForCategory());
+          renderResultTexts();
+
+          // Prevent accidental double-click/Enter tap on result buttons
+          $("retry").disabled = true;
+          $("homeButton").disabled = true;
+          if (resultLockTimer !== null) clearTimeout(resultLockTimer);
+          resultLockTimer = setTimeout(() => {
+            $("retry").disabled = false;
+            $("homeButton").disabled = false;
+            resultLockTimer = null;
+          }, 500);
         }
+
         document.querySelectorAll("[data-language]").forEach((button) => {
           button.addEventListener("click", () => {
             language = button.dataset.language;
             store.set("flagQuizLanguage", language);
+            $("languageSwitcher").open = false;
             applyLanguage();
           });
         });
+
         document
           .querySelectorAll("[data-home-difficulty]")
           .forEach((button) => {
@@ -3019,6 +3714,7 @@
               updateDifficulty();
             });
           });
+
         document
           .querySelectorAll('[data-region-target="home"][data-region]')
           .forEach((button) => {
@@ -3027,6 +3723,7 @@
               updateRegionMapButtons("home", selectedRegion);
             });
           });
+
         document
           .querySelectorAll('[data-region-target="ranking"][data-region]')
           .forEach((button) => {
@@ -3036,6 +3733,7 @@
               renderRanking();
             });
           });
+
         document
           .querySelectorAll("[data-ranking-difficulty]")
           .forEach((button) => {
@@ -3045,6 +3743,7 @@
               renderRanking();
             });
           });
+
         $("start").addEventListener("click", startQuiz);
         $("openRanking").addEventListener("click", showRanking);
         $("rankingHome").addEventListener("click", returnFromRanking);
@@ -3059,6 +3758,7 @@
         $("next").addEventListener("click", nextQuestion);
         $("giveUp").addEventListener("click", giveUpAndReturnHome);
         $("homeButton").addEventListener("click", () => {
+          playEffect("click");
           stopTimer();
           stopBgm();
           stopVictoryMusic();
@@ -3069,11 +3769,6 @@
           $("languageSwitcher").classList.remove("hidden");
           $("intro").classList.remove("hidden");
         });
-        $("start").addEventListener("click", () => playEffect("click"));
-        $("next").addEventListener("click", () => playEffect("click"));
-        $("retry").addEventListener("click", () => playEffect("click"));
-        $("giveUp").addEventListener("click", () => playEffect("click"));
-        $("homeButton").addEventListener("click", () => playEffect("click"));
 
         // Animate only the main screen containers when they become visible.
         const screenIds = ["intro", "ranking", "game", "result"];
@@ -3102,13 +3797,6 @@
               attributeOldValue: true,
               attributeFilter: ["class"],
             });
-        });
-        document.querySelectorAll(".screen-enter").forEach((element) => {
-          element.addEventListener(
-            "animationend",
-            () => element.classList.remove("screen-enter"),
-            { once: true },
-          );
         });
 
         // Keep the cursor highlight lightweight: update only its position on pointer movement.
@@ -3148,14 +3836,18 @@
           }
           updateSoundButton();
         });
+
         document.addEventListener("keydown", (e) => {
           if (e.ctrlKey || e.metaKey || e.altKey) return;
           if ($("game").classList.contains("hidden")) return;
           if (/^[1-4]$/.test(e.key) && !answered) {
-            const b = $("choices").children[Number(e.key) - 1];
-            if (b) {
-              b.click();
-              e.preventDefault();
+            const keyIndex = Number(e.key) - 1;
+            if (keyIndex < choiceCount) {
+              const b = $("choices").children[keyIndex];
+              if (b) {
+                b.click();
+                e.preventDefault();
+              }
             }
           } else if (
             e.key === "Enter" &&
@@ -3170,6 +3862,7 @@
         });
 
         applyLanguage();
+        document.documentElement.classList.add("app-ready");
       })();
     </script>
   </body>
