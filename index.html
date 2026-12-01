@@ -1925,7 +1925,7 @@
             class="language-switcher language-accordion"
             id="languageSwitcher"
           >
-            <summary id="languageSummary">JP</summary>
+            <summary id="languageSummary">Language</summary>
             <div class="language-options" role="group" aria-label="Language">
               <button type="button" data-language="en" aria-pressed="false">
                 <strong>English</strong><span>English</span>
@@ -11210,10 +11210,7 @@
           updateRegionMapButtons("ranking", rankingRegionFilter);
           updateRegionMapButtons("directory", directoryRegion.value);
           updateDirectoryDifficultyTabs();
-          const languageCode = { en: "EN", ja: "JP", ko: "KR", cn: "CN" }[
-            language
-          ];
-          $("languageSummary").textContent = languageCode;
+          $("languageSummary").textContent = "Language"; // どの言語でも固定
           $("languageSwitcher")
             .querySelector(".language-options")
             .setAttribute("aria-label", t.languageLabel);
